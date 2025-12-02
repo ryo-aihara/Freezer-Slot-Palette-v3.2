@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Freezer Slot Palette v3.2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg-main: #f4f4f7;
+      --card-bg: #ffffff;
+      --slot-bg: #f1f1f5;
+      --slot-border: #e0e0e5;
+      --accent: #111827;
+      --accent-soft: #e5e7eb;
+      --mode-normal: #e5e5ea;
+      --mode-shukko: #e5f0ff;
+      --mode-organize: #111827;
+      --mode-reset: #f3f4f6;
+      --day-active: #ffeab3;
+      --day-mon: #ffeab3;
+      --day-tue: #ffe5a7;
+      --day-wed: #d9ecff;
+      --day-thu: #e6f5d9;
+      --day-fri: #f1e5ff;
+      --day-empty: #f5f5f5;
+      --slot-shukko: #dbeafe;
+      --slot-normal: #e5e7eb;
+      --slot-empty: #f9fafb;
+      --text-main: #111827;
+      --text-sub: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Helvetica Neue", sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+    }
+
+    .app {
+      min-height: 100vh;
+      padding: 16px 14px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+
+    /* Day tabs */
+    .day-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: nowrap;
+    }
+
+    .day-button {
+      border: none;
+      border-radius: 14px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: var(--text-main);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.04);
+    }
+
+    .day-button:active {
+      transform: translateY(1px);
+    }
+
+    .day-button.active[data-day="mon"] {
+      background: var(--day-mon);
+    }
+
+    .day-button.active[data-day="tue"] {
+      background: var(--day-tue);
+    }
+
+    .day-button.active[data-day="wed"] {
+      background: var(--day-wed);
+    }
+
+    .day-button.active[data-day="thu"] {
+      background: var(--day-thu);
+    }
+
+    .day-button.active[data-day="fri"] {
+      background: var(--day-fri);
+    }
+
+    .day-button.active[data-day="empty"] {
+      background: var(--day-empty);
+    }
+
+    /* Mode buttons */
+    .mode-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .mode-button {
+      flex: 1;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 0;
+      font-size: 15px;
+      font-weight: 600;
+      background: var(--card-bg);
+      color: var(--text-main);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .mode-button:not(.mode-reset):active {
+      transform: translateY(1px);
+    }
+
+    .mode-button.mode-normal.active {
+      background: var(--mode-normal);
+    }
+
+    .mode-button.mode-shukko.active {
+      background: var(--mode-shukko);
+    }
+
+    .mode-button.mode-organize.active {
+      background: var(--mode-organize);
+      color: #ffffff;
+    }
+
+    .mode-button.mode-reset {
+      flex: 0 0 auto;
+      padding-inline: 14px;
+      background: var(--mode-reset);
+      color: var(--text-sub);
+      font-size: 13px;
+      box-shadow: none;
+      border: 1px solid #e5e7eb;
+    }
+
+    .mode-button.mode-reset:active {
+      transform: translateY(1px);
+    }
+
+    /* Grid */
+    .grid-wrapper {
+      margin-top: 8px;
+      padding: 12px 10px;
+      border-radius: 18px;
+      background: var(--card-bg);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .slot {
+      border-radius: 12px;
+      padding: 14px 0;
+      border: 1px solid var(--slot-border);
+      background: var(--slot-bg);
+      text-align: center;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .slot-empty {
+      background: var(--slot-empty);
+      border-style: dashed;
+      color: var(--text-sub);
+    }
+
+    .slot-normal {
+      background: var(--slot-normal);
+    }
+
+    .slot-shukko {
+      background: var(--slot-shukko);
+      border-color: #93c5fd;
+    }
+
+    .slot-placeholder {
+      visibility: hidden;
+    }
+
+    /* bottom bar */
+    .shukko-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 14px 10px;
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      z-index: 10;
+    }
+
+    .shukko-bar-icon {
+      font-size: 18px;
+    }
+
+    .shukko-bar-text {
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="app-title">Freezer Slot Palette v3.2</div>
+
+    <!-- 曜日タブ -->
+    <div class="day-tabs">
+      <button class="day-button" data-day="mon">月</button>
+      <button class="day-button" data-day="tue">火</button>
+      <button class="day-button" data-day="wed">水</button>
+      <button class="day-button" data-day="thu">木</button>
+      <button class="day-button" data-day="fri">金</button>
+      <button class="day-button" data-day="empty">空</button>
+    </div>
+
+    <!-- モードボタン + 出庫リセット -->
+    <div class="mode-row">
+      <button id="mode-normal" class="mode-button mode-normal">通常</button>
+      <button id="mode-shukko" class="mode-button mode-shukko">出庫</button>
+      <button id="mode-organize" class="mode-button mode-organize">
+        整理
+      </button>
+      <button id="reset-shukko" class="mode-button mode-reset">
+        出庫リセット
+      </button>
+    </div>
+
+    <!-- スロットグリッド -->
+    <div class="grid-wrapper">
+      <div class="grid" id="slot-grid">
+        <!-- 1段目 -->
+        <button class="slot" data-slot="A1">A1</button>
+        <button class="slot" data-slot="B1">B1</button>
+        <button class="slot" data-slot="C1">C1</button>
+        <button class="slot" data-slot="D1">D1</button>
+        <button class="slot" data-slot="E1">E1</button>
+
+        <!-- 2段目 -->
+        <button class="slot" data-slot="A2">A2</button>
+        <button class="slot" data-slot="B2">B2</button>
+        <button class="slot" data-slot="C2">C2</button>
+        <button class="slot" data-slot="D2">D2</button>
+        <button class="slot" data-slot="E2">E2</button>
+
+        <!-- 3段目 -->
+        <button class="slot" data-slot="A3">A3</button>
+        <button class="slot" data-slot="B3">B3</button>
+        <button class="slot" data-slot="C3">C3</button>
+        <button class="slot" data-slot="D3">D3</button>
+        <button class="slot" data-slot="E3">E3</button>
+
+        <!-- 4段目 -->
+        <button class="slot" data-slot="A4">A4</button>
+        <button class="slot" data-slot="B4">B4</button>
+        <button class="slot" data-slot="C4">C4</button>
+        <button class="slot" data-slot="D4">D4</button>
+        <button class="slot" data-slot="E4">E4</button>
+
+        <!-- 5段目（A5 / E5 だけ表示）-->
+        <button class="slot" data-slot="A5">A5</button>
+        <div class="slot slot-placeholder"></div>
+        <div class="slot slot-placeholder"></div>
+        <div class="slot slot-placeholder"></div>
+        <button class="slot" data-slot="E5">E5</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 出庫バー -->
+  <div class="shukko-bar">
+    <span class="shukko-bar-icon">📦</span>
+    <span id="shukko-bar-text" class="shukko-bar-text">
+      出庫： 月0 火0 水0 木0 金0
+    </span>
+  </div>
+
+  <script>
+    // ====== 状態管理 ======
+    const STORAGE_KEY = "freezer_slot_palette_v3_2";
+
+    const defaultState = {
+      selectedDay: "tue",
+      dayCounts: {
+        mon: 0,
+        tue: 0,
+        wed: 0,
+        thu: 0,
+        fri: 0,
+      },
+      slots: {
+        mon: {},
+        tue: {},
+        wed: {},
+        thu: {},
+        fri: {},
+        empty: {},
+      },
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          dayCounts: { ...defaultState.dayCounts, ...(parsed.dayCounts || {}) },
+          slots: { ...defaultState.slots, ...(parsed.slots || {}) },
+        };
+      } catch (e) {
+        console.warn("state load error", e);
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("state save error", e);
+      }
+    }
+
+    // ====== DOM 取得 ======
+    const dayButtons = document.querySelectorAll(".day-button");
+    const modeNormalBtn = document.getElementById("mode-normal");
+    const modeShukkoBtn = document.getElementById("mode-shukko");
+    const modeOrganizeBtn = document.getElementById("mode-organize");
+    const resetShukkoBtn = document.getElementById("reset-shukko");
+    const slotButtons = document.querySelectorAll(".slot:not(.slot-placeholder)");
+    const shukkoBarText = document.getElementById("shukko-bar-text");
+
+    let currentMode = "normal"; // "normal" | "shukko" | "organize"
+
+    // ====== 表示更新 ======
+    function setDayActive(day) {
+      dayButtons.forEach((btn) => {
+        const d = btn.dataset.day;
+        btn.classList.toggle("active", d === day);
+      });
+    }
+
+    function setModeActive(mode) {
+      currentMode = mode;
+      modeNormalBtn.classList.toggle("active", mode === "normal");
+      modeShukkoBtn.classList.toggle("active", mode === "shukko");
+      modeOrganizeBtn.classList.toggle("active", mode === "organize");
+    }
+
+    function applySlotVisual(button, slotState) {
+      button.classList.remove("slot-empty", "slot-normal", "slot-shukko");
+      if (slotState === "shukko") {
+        button.classList.add("slot-shukko");
+      } else if (slotState === "normal") {
+        button.classList.add("slot-normal");
+      } else {
+        button.classList.add("slot-empty");
+      }
+    }
+
+    function renderSlotsForDay(dayKey) {
+      const daySlots = state.slots[dayKey] || {};
+      slotButtons.forEach((btn) => {
+        const id = btn.dataset.slot;
+        const slotState = daySlots[id] || "empty";
+        applySlotVisual(btn, slotState);
+      });
+    }
+
+    function updateShukkoBar() {
+      const c = state.dayCounts;
+      shukkoBarText.textContent =
+        `出庫： 月${c.mon} 火${c.tue} 水${c.wed} 木${c.thu} 金${c.fri}`;
+    }
+
+    function initFromState() {
+      setDayActive(state.selectedDay);
+      setModeActive(currentMode);
+      renderSlotsForDay(state.selectedDay);
+      updateShukkoBar();
+    }
+
+    // ====== イベント ======
+
+    // 曜日タブ
+    dayButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const newDay = btn.dataset.day;
+        if (!newDay) return;
+        state.selectedDay = newDay;
+        setDayActive(newDay);
+        renderSlotsForDay(newDay);
+        saveState();
+      });
+    });
+
+    // モードボタン
+    modeNormalBtn.addEventListener("click", () =>
+      setModeActive("normal")
+    );
+    modeShukkoBtn.addEventListener("click", () =>
+      setModeActive("shukko")
+    );
+    modeOrganizeBtn.addEventListener("click", () =>
+      setModeActive("organize")
+    );
+
+    // スロットタップ
+    slotButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dayKey = state.selectedDay;
+        const id = btn.dataset.slot;
+        if (!dayKey || !id) return;
+
+        const daySlots = state.slots[dayKey] || {};
+        const before = daySlots[id] || "empty";
+        let after = before;
+
+        if (currentMode === "normal") {
+          // 空 ↔ 通常
+          after = before === "normal" ? "empty" : "normal";
+        } else if (currentMode === "shukko") {
+          // 出庫 ↔ 空（カウント調整）
+          const wasShukko = before === "shukko";
+          if (wasShukko) {
+            after = "empty";
+            adjustCountForDay(dayKey, -1);
+          } else {
+            after = "shukko";
+            adjustCountForDay(dayKey, +1);
+          }
+        } else if (currentMode === "organize") {
+          // 整理モード：何であっても空に戻す。
+          if (before === "shukko") {
+            adjustCountForDay(dayKey, -1);
+          }
+          after = "empty";
+        }
+
+        daySlots[id] = after;
+        state.slots[dayKey] = daySlots;
+        applySlotVisual(btn, after);
+        updateShukkoBar();
+        saveState();
+      });
+    });
+
+    function adjustCountForDay(dayKey, diff) {
+      // 空タブは出庫カウント対象外
+      if (!["mon", "tue", "wed", "thu", "fri"].includes(dayKey)) return;
+      const key = dayKey;
+      const cur = state.dayCounts[key] ?? 0;
+      let next = cur + diff;
+      if (next < 0) next = 0;
+      state.dayCounts[key] = next;
+    }
+
+    // 出庫リセットボタン
+    resetShukkoBtn.addEventListener("click", () => {
+      if (
+        !confirm(
+          "出庫カウンターをすべて 0 にリセットします。\n（スロットの配置はそのまま残ります）"
+        )
+      ) {
+        return;
+      }
+
+      state.dayCounts = {
+        mon: 0,
+        tue: 0,
+        wed: 0,
+        thu: 0,
+        fri: 0,
+      };
+      updateShukkoBar();
+      saveState();
+    });
+
+    // 初期化
+    initFromState();
+  </script>
+</body>
+</html>
